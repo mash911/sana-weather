@@ -140,7 +140,7 @@ function WeatherCard({
           aria-label={isMissing ? "ناقصة" : "موجودة"}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <TemperatureCell
           label="العظمى"
           value={row.max}

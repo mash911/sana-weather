@@ -1,2 +1,2 @@
 Set-Location -LiteralPath $PSScriptRoot
-& "C:\Users\digimedia-11\AppData\Local\OpenAI\Codex\bin\node.exe" "node_modules\next\dist\bin\next" dev -p 3000
+& "C:\Program Files\nodejs\node.exe" "node_modules\next\dist\bin\next" dev -H 127.0.0.1 -p 3000

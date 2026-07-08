@@ -458,10 +458,6 @@ function inferValuesFromLine(lineWords: PositionedWord[]) {
     return inferValuesFromOrderedNumbers(numbers);
   }
 
-  if (numbers.length >= 4) {
-    return inferValuesFromFourNumbers(numbers);
-  }
-
   return null;
 }
 
@@ -507,10 +503,6 @@ function inferValuesFromBand(band: PositionedWord[]) {
 
   if (numbers.length >= 6) {
     return inferValuesFromOrderedNumbers(numbers);
-  }
-
-  if (numbers.length >= 4) {
-    return inferValuesFromFourNumbers(numbers);
   }
 
   return null;
@@ -761,21 +753,38 @@ function pairSpread(pair: NumberMatch[]) {
   return Math.max(...values) / Math.min(...values);
 }
 
+function repairNumberMatchPair(pair: NumberMatch[]) {
+  const repaired = repairComparablePair(pair[0]?.text ?? "", pair[1]?.text ?? "");
+
+  return [
+    {
+      ...pair[0],
+      text: repaired.first,
+      value: Number.parseFloat(repaired.first)
+    },
+    {
+      ...pair[1],
+      text: repaired.second,
+      value: Number.parseFloat(repaired.second)
+    }
+  ] as NumberMatch[];
+}
+
 function valuesFromTemplateNumbers(numbers: NumberMatch[]): CurrencyValues | null {
   let bestMatch: { oldPair: NumberMatch[]; newPair: NumberMatch[]; score: number } | null = null;
 
   for (let newIndex = numbers.length - 2; newIndex >= 2; newIndex -= 1) {
-    const newPair = numbers.slice(newIndex, newIndex + 2);
+    const newPair = repairNumberMatchPair(numbers.slice(newIndex, newIndex + 2));
 
     if (pairSpread(newPair) > 1.25) {
       continue;
     }
 
     for (let oldIndex = newIndex - 2; oldIndex >= 0; oldIndex -= 1) {
-      const oldPair = numbers.slice(oldIndex, oldIndex + 2);
+      const oldPair = repairNumberMatchPair(numbers.slice(oldIndex, oldIndex + 2));
       const ratio = pairAverage(oldPair) / pairAverage(newPair);
 
-      if (ratio < 50 || ratio > 150 || pairSpread(oldPair) > 15) {
+      if (ratio < 50 || ratio > 150 || pairSpread(oldPair) > 1.25) {
         continue;
       }
 
@@ -921,9 +930,26 @@ function countFilledValues(values: CurrencyValues) {
   return (Object.keys(values) as CurrencyField[]).filter((field) => Boolean(values[field])).length;
 }
 
+function isValidCurrencyNumber(value: string) {
+  return /^\d+(?:\.\d{2})?$/.test(value);
+}
+
+function countValidValues(values: CurrencyValues) {
+  return (Object.keys(values) as CurrencyField[]).filter((field) => isValidCurrencyNumber(values[field])).length;
+}
+
+function sanitizeCurrencyValues(values: CurrencyValues): CurrencyValues {
+  return {
+    newBuy: isValidCurrencyNumber(values.newBuy) ? values.newBuy : "",
+    newSell: isValidCurrencyNumber(values.newSell) ? values.newSell : "",
+    oldBuy: isValidCurrencyNumber(values.oldBuy) ? values.oldBuy : "",
+    oldSell: isValidCurrencyNumber(values.oldSell) ? values.oldSell : ""
+  };
+}
+
 function isBetterCurrencyRow(candidate: CurrencyRow, current: CurrencyRow) {
-  const candidateCount = countFilledValues(candidate.values);
-  const currentCount = countFilledValues(current.values);
+  const candidateCount = countValidValues(candidate.values);
+  const currentCount = countValidValues(current.values);
 
   if (candidateCount !== currentCount) {
     return candidateCount > currentCount;
@@ -950,16 +976,14 @@ export function mergeCurrencyParseResults(...results: CurrencyParseResult[]): Cu
       if (isBetterCurrencyRow(row, mergedRows[rowIndex])) {
         mergedRows[rowIndex] = {
           ...row,
-          values: {
-            ...row.values
-          }
+          values: sanitizeCurrencyValues(row.values)
         };
       }
     }
   }
 
   const missing = mergedRows.flatMap((row) => {
-    const missingFields = (Object.keys(row.values) as CurrencyField[]).filter((field) => !row.values[field]);
+    const missingFields = (Object.keys(row.values) as CurrencyField[]).filter((field) => !isValidCurrencyNumber(row.values[field]));
 
     if (!row.found) {
       return [`لم يتم العثور على ${row.arabicName}`];
@@ -981,6 +1005,6 @@ export function mergeCurrencyParseResults(...results: CurrencyParseResult[]): Cu
 
 export function isCompleteCurrencyParseResult(result: CurrencyParseResult) {
   return result.rows.every((row) =>
-    (Object.keys(row.values) as CurrencyField[]).every((field) => Boolean(row.values[field]))
+    (Object.keys(row.values) as CurrencyField[]).every((field) => isValidCurrencyNumber(row.values[field]))
   );
 }
