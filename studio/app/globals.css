@@ -593,7 +593,7 @@ input[type="date"] {
 .template-temperature sup {
   display: block;
   position: absolute;
-  top: calc(0px - var(--temperature-number-offset, 3px));
+  top: calc(-8px - var(--temperature-number-offset, 3px));
   right: 0;
   width: var(--temperature-degree-size, 8px);
   height: var(--temperature-degree-size, 8px);
@@ -606,19 +606,19 @@ input[type="date"] {
 }
 
 .template-temperature-max {
-  top: 92px;
+  top: 86px;
 }
 
 .template-temperature-min {
-  top: 161px;
+  top: 155px;
 }
 
 .template-row-second .template-temperature-max {
-  top: 79px;
+  top: 73px;
 }
 
 .template-row-second .template-temperature-min {
-  top: 148px;
+  top: 142px;
 }
 
 .template-source-cover {
@@ -812,3 +812,4 @@ tbody th {
     align-items: flex-start;
   }
 }
+
